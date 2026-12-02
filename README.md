@@ -11,9 +11,35 @@ V_k(x) = V_k^struct(x) + g_k(q(x))
 - **Stage 1** fits the structural coefficients of the multinomial logit by maximum likelihood, to convergence, with sign constraints on time and cost, and with g held at zero.
 - **Stage 2** freezes them and fits the small correction network g on the foundation model's predictions, which are computed once and held fixed (early stopping on validation NLL).
 
+<p align="center">
+  <img src="docs/figures/method.png" width="820" alt="TabFM-Logit architecture. The foundation model's predicted probabilities q are computed once and held fixed, then passed through a small network g (Stage 2). Its output is added to the multinomial logit's sign-constrained utility (Stage 1), and a softmax over the available alternatives gives the choice probabilities.">
+</p>
+
 Because q is precomputed, g contributes nothing to any attribute derivative. Trade-off ratios such as the value of time are therefore exactly those of the multinomial logit, and cost monotonicity and zero probability on unavailable alternatives hold by construction. The foundation model contributes accuracy on observed choices.
 
 This repository contains the model, the behavioral audit, every baseline and ablation, and one script per table or figure of the paper.
+
+## Results at a glance
+
+| | Accurate | Demand falls as price rises | Trade-offs you can read off |
+|---|---|---|---|
+| Multinomial logit (MNL) | ✗ up to 14 pp lower | ✓ never wrong | ✓ ratio of coefficients |
+| Raw foundation model | ✓ up to +14 pp | ✗ wrong in up to 59% of cases | ✗ none, probing can be inconclusive |
+| **TabFM-Logit** | ✓ almost the same as the raw model | ✓ never wrong | ✓ exactly the MNL's |
+
+Accuracy gaps are on the row-level test splits (paper Table 1). The monotonicity column counts test cases in which an option's predicted probability fails to fall when its cost rises. The worst case is TabPFN on IoT-Wearables, which is monotone on only 40.8% of them.
+
+**Responses to a price change keep the right sign.** Raise one option's cost by 10% and look at its predicted market share. The raw foundation model predicts that the share goes up in 4 of 14 scenarios. The MNL and TabFM-Logit never do (paper Table 3).
+
+<p align="center">
+  <img src="docs/figures/result1_price_response.png" width="720" alt="Top: when the price of IoT device 1 rises 10%, the MNL and TabFM-Logit predict its market share falls (by 4.78 and 4.01 points) while the raw TabPFN predicts it rises by 4.37 points. Bottom: across all 14 scenarios, the MNL and TabFM-Logit are wrong in 0 of 14 and the raw foundation model in 4 of 14.">
+</p>
+
+**Little accuracy is given up.** On respondents, households and subjects never seen in training, TabFM-Logit beats the MNL by 1.5 to 6.8 percentage points, with every 95% bootstrap interval above zero, and stays within 1.0 point of the raw foundation model (paper Table 2). The lines only connect the five dataset and model cells to guide the eye.
+
+<p align="center">
+  <img src="docs/figures/result2_accuracy.png" width="820" alt="Accuracy on people unseen in training for the MNL, the raw foundation model and TabFM-Logit across five dataset and foundation-model cells. TabFM-Logit tracks the raw foundation model closely and sits 1.5 to 6.8 points above the MNL.">
+</p>
 
 ## Installation
 
