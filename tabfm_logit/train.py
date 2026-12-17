@@ -136,7 +136,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--variant", default="tabfm_logit", choices=list(VARIANTS))
     p.add_argument("--dataset", required=True, choices=list(DATASET_MNL))
-    p.add_argument("--fm", required=True, choices=["mitra", "tabpfn"])
+    p.add_argument("--fm", required=True, help="prefix of the prediction files, e.g. mitra, tabpfn, tabpfn35")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--fm-tag", default="")
     p.add_argument("--no-save", action="store_true")

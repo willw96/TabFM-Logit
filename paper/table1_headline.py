@@ -18,6 +18,8 @@ FMS = ["mitra", "tabpfn"]
 
 
 def fmt_trade(ds, d):
+    if not np.isfinite(list(d.values())).all():
+        return "undef."
     if ds == "swissmetro":
         return f"{d['vot_chf_per_hr']:.1f}"
     if ds == "lpmc":
@@ -101,7 +103,8 @@ def feature_aug_collapse(ds, fm, J):
 
 def feature_aug_row(ds, fm):
     """Trade-off: median over replicates, with ^n = replicates whose cost
-    coefficient is at its zero bound (ratio undefined)."""
+    coefficient is at its zero bound (ratio undefined; "undef." where this makes
+    the median undefined)."""
     J = [json.loads((RES / "feature_aug" / f"feature_aug_{ds}_{fm}_xfit5_seed{s}.json").read_text()) for s in SEEDS]
     pairs = []
     for s in SEEDS:

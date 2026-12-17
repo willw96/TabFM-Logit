@@ -1,0 +1,358 @@
+{
+  "updated": "2026-12-17",
+  "mnl": {
+    "swissmetro_resp": 64.757,
+    "iot_wearables": 62.788,
+    "swissmetro": 63.582,
+    "lpmc_hh": 71.736,
+    "lpmc": 70.846
+  },
+  "references": {
+    "RUMBoost (boosted trees, no foundation model)": {
+      "swissmetro_resp": 67.51,
+      "lpmc_hh": 73.94,
+      "iot_wearables": 65.53,
+      "swissmetro": 67.43,
+      "lpmc": 73.68
+    }
+  },
+  "notes": {
+    "a": "Fine-tuned on each context by AutoGluon's defaults, as in the paper.",
+    "b": "In context, no gradient steps.",
+    "c": "Not run on LPMC, whose context (about 69,000 rows) is outside its supported size.",
+    "d": "Not downloadable when tested in December 2026. Anyone can run it with a Prior Labs account, and the data goes to their servers.",
+    "e": "Cross-fitting folds on IoT-Wearables grouped by subject. The other rows use the paper's folds."
+  },
+  "models": [
+    {
+      "model": "tabpfn",
+      "notes": [
+        "c"
+      ],
+      "name": "TabPFN v2",
+      "released": "2025-01",
+      "url": "https://doi.org/10.1038/s41586-024-08328-6",
+      "access": "public weights",
+      "results": {
+        "swissmetro_resp": {
+          "raw": 72.472,
+          "tabfm_logit": 71.554,
+          "mnl": 64.757,
+          "gain": 6.798,
+          "gain_ci": [
+            3.726,
+            10.119
+          ],
+          "folds": "gxfit5"
+        },
+        "iot_wearables": {
+          "raw": 66.981,
+          "tabfm_logit": 66.426,
+          "mnl": 62.788,
+          "gain": 3.637,
+          "gain_ci": [
+            1.73,
+            5.627
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 40.847
+        },
+        "swissmetro": {
+          "raw": 76.182,
+          "tabfm_logit": 74.932,
+          "mnl": 63.582,
+          "gain": 11.35,
+          "gain_ci": [
+            9.247,
+            13.526
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 96.394
+        }
+      }
+    },
+    {
+      "model": "mitra",
+      "notes": [
+        "a"
+      ],
+      "name": "Mitra",
+      "released": "2025-06",
+      "url": "https://huggingface.co/autogluon/mitra-classifier",
+      "access": "public weights",
+      "results": {
+        "swissmetro_resp": {
+          "raw": 69.788,
+          "tabfm_logit": 70.462,
+          "mnl": 64.757,
+          "gain": 5.705,
+          "gain_ci": [
+            2.622,
+            9.17
+          ],
+          "folds": "gxfit5"
+        },
+        "lpmc_hh": {
+          "raw": 73.79,
+          "tabfm_logit": 73.248,
+          "mnl": 71.736,
+          "gain": 1.512,
+          "gain_ci": [
+            0.936,
+            2.114
+          ],
+          "folds": "gxfit5"
+        },
+        "iot_wearables": {
+          "raw": 67.086,
+          "tabfm_logit": 66.059,
+          "mnl": 62.788,
+          "gain": 3.27,
+          "gain_ci": [
+            1.444,
+            5.178
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 45.574
+        },
+        "swissmetro": {
+          "raw": 77.736,
+          "tabfm_logit": 76.213,
+          "mnl": 63.582,
+          "gain": 12.631,
+          "gain_ci": [
+            10.386,
+            14.782
+          ],
+          "folds": "xfit5"
+        },
+        "lpmc": {
+          "raw": 74.209,
+          "tabfm_logit": 72.926,
+          "mnl": 70.846,
+          "gain": 2.08,
+          "gain_ci": [
+            1.669,
+            2.496
+          ],
+          "folds": "xfit5"
+        }
+      }
+    },
+    {
+      "model": "mitra2icl",
+      "notes": [
+        "b"
+      ],
+      "name": "Mitra v2",
+      "released": "2026-09",
+      "url": "https://arxiv.org/abs/2609.04540",
+      "access": "public weights",
+      "results": {
+        "swissmetro_resp": {
+          "raw": 72.347,
+          "tabfm_logit": 71.816,
+          "mnl": 64.757,
+          "gain": 7.06,
+          "gain_ci": [
+            4.001,
+            10.263
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 84.214
+        },
+        "lpmc_hh": {
+          "raw": 74.234,
+          "tabfm_logit": 73.252,
+          "mnl": 71.736,
+          "gain": 1.515,
+          "gain_ci": [
+            0.925,
+            2.108
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 28.27
+        },
+        "iot_wearables": {
+          "raw": 66.876,
+          "tabfm_logit": 66.52,
+          "mnl": 62.788,
+          "gain": 3.732,
+          "gain_ci": [
+            1.759,
+            5.825
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 61.362
+        },
+        "swissmetro": {
+          "raw": 77.239,
+          "tabfm_logit": 76.648,
+          "mnl": 63.582,
+          "gain": 13.066,
+          "gain_ci": [
+            10.789,
+            15.28
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 79.455
+        },
+        "lpmc": {
+          "raw": 74.258,
+          "tabfm_logit": 73.007,
+          "mnl": 70.846,
+          "gain": 2.161,
+          "gain_ci": [
+            1.708,
+            2.582
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 33.703
+        }
+      }
+    },
+    {
+      "model": "tabpfn35",
+      "notes": [],
+      "name": "TabPFN-3.5",
+      "released": "2026-09",
+      "url": "https://arxiv.org/abs/2609.17895",
+      "access": "public weights, non-commercial license",
+      "results": {
+        "swissmetro_resp": {
+          "raw": 71.66,
+          "tabfm_logit": 70.524,
+          "mnl": 64.757,
+          "gain": 5.768,
+          "gain_ci": [
+            2.877,
+            9.039
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 86.797
+        },
+        "lpmc_hh": {
+          "raw": 74.192,
+          "tabfm_logit": 73.527,
+          "mnl": 71.736,
+          "gain": 1.79,
+          "gain_ci": [
+            1.284,
+            2.308
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 39.042
+        },
+        "iot_wearables": {
+          "raw": 67.715,
+          "tabfm_logit": 66.698,
+          "mnl": 62.788,
+          "gain": 3.91,
+          "gain_ci": [
+            1.781,
+            6.153
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 40.876
+        },
+        "swissmetro": {
+          "raw": 82.4,
+          "tabfm_logit": 79.925,
+          "mnl": 63.582,
+          "gain": 16.343,
+          "gain_ci": [
+            13.968,
+            18.601
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 91.675
+        },
+        "lpmc": {
+          "raw": 81.468,
+          "tabfm_logit": 78.573,
+          "mnl": 70.846,
+          "gain": 7.727,
+          "gain_ci": [
+            7.106,
+            8.322
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 38.943
+        }
+      }
+    },
+    {
+      "model": "tabpfn4",
+      "notes": [
+        "d",
+        "e"
+      ],
+      "name": "TabPFN-4",
+      "released": "2026-12",
+      "url": "https://priorlabs.ai/blog-posts/tabpfn-4",
+      "access": "hosted only",
+      "results": {
+        "swissmetro_resp": {
+          "raw": 72.971,
+          "tabfm_logit": 70.924,
+          "mnl": 64.757,
+          "gain": 6.167,
+          "gain_ci": [
+            3.208,
+            9.232
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 77.102
+        },
+        "lpmc_hh": {
+          "raw": 74.602,
+          "tabfm_logit": 73.688,
+          "mnl": 71.736,
+          "gain": 1.952,
+          "gain_ci": [
+            1.422,
+            2.472
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 32.757
+        },
+        "iot_wearables": {
+          "raw": 67.82,
+          "tabfm_logit": 67.149,
+          "mnl": 62.788,
+          "gain": 4.361,
+          "gain_ci": [
+            2.051,
+            6.759
+          ],
+          "folds": "gxfit5",
+          "raw_monotone": 43.242
+        },
+        "swissmetro": {
+          "raw": 79.229,
+          "tabfm_logit": 77.55,
+          "mnl": 63.582,
+          "gain": 13.968,
+          "gain_ci": [
+            11.611,
+            16.163
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 79.115
+        },
+        "lpmc": {
+          "raw": 80.326,
+          "tabfm_logit": 77.375,
+          "mnl": 70.846,
+          "gain": 6.529,
+          "gain_ci": [
+            5.943,
+            7.113
+          ],
+          "folds": "xfit5",
+          "raw_monotone": 32.04
+        }
+      }
+    }
+  ]
+}

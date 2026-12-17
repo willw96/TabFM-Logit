@@ -38,6 +38,13 @@ from tabfm_logit.data import (  # noqa: E402
 MAX_EPOCHS = 50_000
 
 
+def _ratio(a, b):
+    """a / b; infinite or NaN where a fitted cost coefficient is exactly zero
+    (possible in the feature-augmented model, not in the multinomial logit)."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return float(np.divide(a, b))
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Swissmetro — 3 alternatives (train, Swissmetro, car), Bierlaire convention
 # ──────────────────────────────────────────────────────────────────────────────
@@ -113,7 +120,7 @@ class MNL_SM(nn.Module):
     def get_trade_off_ratio(self):
         """{'vot': β_tt / β_co} — minutes-per-cost-unit. In CHF/hour after multiplying by 60."""
         with torch.no_grad():
-            ratio = float(-torch.exp(self.theta_tt) / -torch.exp(self.theta_co))
+            ratio = _ratio(float(-torch.exp(self.theta_tt)), float(-torch.exp(self.theta_co)))
             return {"vot": ratio, "vot_chf_per_hr": ratio * 60.0}
 
 
@@ -216,7 +223,7 @@ class MNL_LPMC(nn.Module):
             b_cost = float(-torch.exp(self.theta_cost))
             b_pt = float(-torch.exp(self.theta_pt_time))
             b_drive = float(-torch.exp(self.theta_drive_time))
-            return {"pt": b_pt / b_cost, "drive": b_drive / b_cost}
+            return {"pt": _ratio(b_pt, b_cost), "drive": _ratio(b_drive, b_cost)}
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -285,8 +292,8 @@ class MNL_IoT(nn.Module):
         with torch.no_grad():
             b_price = float(-torch.exp(self.theta_price))  # negative
             return {
-                "wtp_function": -float(torch.exp(self.theta_function)) / b_price,
-                "wtp_label":    -float(torch.exp(self.theta_label))    / b_price,
+                "wtp_function": _ratio(-float(torch.exp(self.theta_function)), b_price),
+                "wtp_label": _ratio(-float(torch.exp(self.theta_label)), b_price),
             }
 
 

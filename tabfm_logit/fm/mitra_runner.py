@@ -1,5 +1,8 @@
 """
-Mitra predictions (AutoGluon, in-context learning).
+Mitra predictions (AutoGluon 1.5.0 with its default settings). AutoGluon fine-tunes
+Mitra on each context for up to 50 gradient steps, keeps whichever of the pretrained
+and fine-tuned weights scores better on rows it sets aside, and then predicts in
+context. For Mitra without fine-tuning see new_model.py (mitra1icl).
 
 Default mode: the model's context is the train+validation rows; it predicts
 every split and writes results/predictions/mitra[_{tag}]_{dataset}_{split}.npz.

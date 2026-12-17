@@ -49,8 +49,6 @@ def run(dataset: str, fm: str, seed: int = 0, save: bool = True, verbose: bool =
         fm_tag: str = ""):
     if dataset not in DATASET_MNL:
         raise ValueError(f"Unknown dataset: {dataset}")
-    if fm not in ("mitra", "tabpfn"):
-        raise ValueError(f"Unknown FM: {fm}")
 
     feats = DATASET_FEATURES[dataset]
     train_df, val_df, test_df = load_splits(dataset)
@@ -151,7 +149,7 @@ def _print_summary(r: dict):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", required=True, choices=list(DATASET_MNL))
-    p.add_argument("--fm", required=True, choices=["mitra", "tabpfn"])
+    p.add_argument("--fm", required=True, help="prefix of the prediction files, e.g. mitra, tabpfn, tabpfn35")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--fm-tag", type=str, default="",
                    help="Tagged FM prediction set, e.g. 'xfit5' (cross-fitted training-row q) "

@@ -4,10 +4,15 @@ Feature-augmented multinomial logit (baseline).
     V_k(x) = V_k^struct(x) + alpha * log q_k(x)
 
 All parameters, the structural coefficients and the scalar alpha, are fitted
-jointly by maximum likelihood on the training rows, to convergence
-(baselines/mnl.py:fit_mle). The structural parameterization is that of the multinomial logit, so
-cost monotonicity holds by construction; the trade-off ratios are computed
-from the jointly fitted structural coefficients.
+jointly by maximum likelihood on the training rows, over the coefficients
+themselves with their sign constraints as bounds (fit_bounded). That problem is
+convex, so the fit is the global maximum, and a coefficient can end exactly at
+zero. The multinomial logit's parameterization beta = -exp(theta) is not used for
+the fit: log q already explains most of the choices here, theta can run far down,
+and the optimizer then stops at a false zero because the gradient in theta
+vanishes. Cost monotonicity holds by construction. The trade-off ratios are
+computed from the jointly fitted structural coefficients, and they are undefined
+where the cost coefficient is zero.
 """
 from __future__ import annotations
 
@@ -17,12 +22,14 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+from scipy.optimize import minimize
+from scipy.special import logsumexp
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from tabfm_logit.baselines.mnl import (  # noqa: E402
-    MNL_SM, MNL_LPMC, MNL_IoT, fit_mle,
+    MAX_EPOCHS, MNL_SM, MNL_LPMC, MNL_IoT,
 )
 
 
@@ -70,6 +77,56 @@ class FeatureAugmentedMNL(nn.Module):
         return self.mnl.get_trade_off_ratio()
 
 
+def _design(model, X):
+    """The utilities are linear in the coefficients, V = base + D b, with
+    b = exp(theta) >= 0 for the sign-constrained ones (the sign is in D)."""
+    P = dict(model.mnl.named_parameters())
+
+    def V(on=None):
+        with torch.no_grad():
+            for k, p in P.items():
+                p.fill_(-float("inf") if k.startswith("theta") else 0.0)
+            if on is not None:
+                P[on].fill_(0.0 if on.startswith("theta") else 1.0)
+            return model.mnl.utilities(X).numpy()
+    base = V()
+    return base, np.stack([V(k) - base for k in P], axis=-1), list(P)
+
+
+def fit_bounded(model, X, q, y, restarts=5):
+    """Maximum likelihood over the coefficients with bounds (L-BFGS-B on scaled
+    columns, restarted from its own solution). Returns the number of iterations
+    and the largest entry of the projected gradient of the mean NLL (scaled)."""
+    model.double()
+    base, D, names = _design(model, torch.tensor(np.asarray(X), dtype=torch.float64))
+    log_q = np.log(np.clip(np.asarray(q, dtype=float), 1e-10, None))
+    D = np.concatenate([D, log_q[..., None]], axis=-1)
+    scale = np.abs(D).max(axis=(0, 1))
+    scale[scale == 0] = 1.0
+    D, n, y = D / scale, np.arange(len(y)), np.asarray(y)
+    signed = np.array([k.startswith("theta") for k in names] + [False])
+
+    def nll(b):
+        U = base + D @ b
+        L = U - logsumexp(U, axis=1, keepdims=True)
+        return -L[n, y].mean(), (np.einsum("nk,nkj->j", np.exp(L), D) - D[n, y].sum(0)) / len(y)
+
+    b, it = np.zeros(D.shape[-1]), 0
+    for _ in range(restarts):
+        r = minimize(nll, b, jac=True, method="L-BFGS-B", bounds=[(0, None) if s else (None, None) for s in signed],
+                     options={"maxiter": MAX_EPOCHS, "maxfun": 2 * MAX_EPOCHS, "ftol": 1e-15, "gtol": 1e-10, "maxcor": 50})
+        b, it = r.x, it + int(r.nit)
+    g = nll(b)[1]
+    g = np.where(signed & (b == 0), np.minimum(g, 0), g)
+    b = b / scale
+    with torch.no_grad(), np.errstate(divide="ignore"):
+        for k, p, v in zip(names, model.mnl.parameters(), b):
+            p.fill_(float(np.log(v)) if k.startswith("theta") else float(v))   # log 0 = -inf: coefficient 0
+        model.alpha.fill_(float(b[-1]))
+    model.float()
+    return it, float(np.abs(g).max())
+
+
 def train_feature_aug(
     dataset_name: str,
     X_tr, y_tr, fm_tr,
@@ -79,7 +136,7 @@ def train_feature_aug(
     verbose: bool = False,
 ) -> FeatureAugmentedMNL:
     """Joint maximum-likelihood fit of every parameter on the training rows
-    (``fit_mle``; the validation rows are used only for the verbose report).
+    (``fit_bounded``; the validation rows are used only for the verbose report).
     With ``bootstrap=True`` the training rows are resampled with replacement
     using ``seed``. How the fit ended is stored on the model (``fit_info``)."""
     torch.manual_seed(seed)
@@ -96,10 +153,8 @@ def train_feature_aug(
     mnl_cls, n_alts = DATASET_MNL[dataset_name]
     model = FeatureAugmentedMNL(mnl_cls, n_alts)
 
-    Xd = torch.tensor(np.asarray(X_tr), dtype=torch.float64)
-    qd = torch.tensor(np.asarray(fm_tr), dtype=torch.float64)
-    it, g = fit_mle(model, list(model.parameters()), lambda: model(Xd, qd), y_tr)
-    model.fit_info = {"method": "maximum likelihood, L-BFGS", "iterations": it, "max_abs_grad": g}
+    it, g = fit_bounded(model, X_tr, fm_tr, y_tr)
+    model.fit_info = {"method": "maximum likelihood with bounds, L-BFGS-B", "iterations": it, "max_abs_grad": g}
 
     if verbose:
         Xv = torch.tensor(X_vl, dtype=torch.float32)
@@ -107,7 +162,7 @@ def train_feature_aug(
         with torch.no_grad():
             preds = model.predict_proba(Xv, qv).argmax(dim=1).numpy()
         v_acc = float((preds == y_vl).mean())
-        print(f"  feature-aug (maximum likelihood): {it} L-BFGS iterations, max |grad| {g:.1e}.  "
+        print(f"  feature-aug (maximum likelihood): {it} L-BFGS-B iterations, max |projected grad| {g:.1e}.  "
               f"val_acc={v_acc:.4f}  α={model.alpha.item():+.4f}")
 
     return model
